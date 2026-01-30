@@ -1,0 +1,68 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons+Outlined');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    * {
+        font-family: 'Inter', sans-serif;
+    }
+    
+    body {
+        font-family: 'Inter', sans-serif;
+        -webkit-tap-highlight-color: transparent;
+        color: #000000;
+    }
+    
+    body.dark {
+        color: #ffffff;
+    }
+}
+
+@layer utilities {
+    /* Переопределяем серые тексты на черные */
+    .text-slate-500:not(.material-icons-outlined),
+    .text-slate-600:not(.material-icons-outlined),
+    .text-slate-700:not(.material-icons-outlined),
+    .text-slate-800:not(.material-icons-outlined),
+    .text-slate-900:not(.material-icons-outlined) {
+        color: #000000 !important;
+    }
+    
+    .dark .text-slate-500:not(.material-icons-outlined),
+    .dark .text-slate-600:not(.material-icons-outlined),
+    .dark .text-slate-700:not(.material-icons-outlined),
+    .dark .text-slate-800:not(.material-icons-outlined),
+    .dark .text-slate-900:not(.material-icons-outlined) {
+        color: #ffffff !important;
+    }
+}
+
+.material-icons-outlined {
+    font-family: 'Material Icons Outlined';
+    font-weight: normal;
+    font-style: normal;
+    font-size: 24px;
+    display: inline-block;
+    line-height: 1;
+    text-transform: none;
+    letter-spacing: normal;
+    word-wrap: normal;
+    white-space: nowrap;
+    direction: ltr;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: 'liga';
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
