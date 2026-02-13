@@ -144,37 +144,40 @@
                         </div>
                     </div>
 
-                    <!-- Step 5: Goals -->
+                    <!-- Step 5: Goals (множественный выбор) -->
                     <div v-if="currentStep === 5" class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-3">
-                                Выберите вашу цель
+                                Выберите одну или несколько целей
                             </label>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">
+                                Можно отметить несколько вариантов
+                            </p>
                             <div class="space-y-3">
                                 <button
                                     v-for="goal in goalOptions"
                                     :key="goal.value"
                                     type="button"
-                                    @click="form.goals = goal.value"
+                                    @click="toggleGoal(goal.value)"
                                     :class="[
                                         'w-full p-4 rounded-xl border-2 transition-all text-left',
-                                        form.goals === goal.value
+                                        form.goals.includes(goal.value)
                                             ? 'border-green-500 bg-green-50 dark:bg-green-900/20'
                                             : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
                                     ]"
                                 >
                                     <div class="flex items-center gap-3">
-                                        <span class="material-icons-outlined text-2xl" :class="[
-                                            form.goals === goal.value 
+                                        <span class="material-icons-outlined text-2xl flex-shrink-0" :class="[
+                                            form.goals.includes(goal.value)
                                                 ? 'text-green-600 dark:text-green-400' 
                                                 : 'text-slate-400 dark:text-slate-500'
                                         ]">
                                             {{ goal.icon }}
                                         </span>
-                                        <div class="flex-1">
+                                        <div class="flex-1 min-w-0">
                                             <p :class="[
                                                 'font-semibold mb-1',
-                                                form.goals === goal.value 
+                                                form.goals.includes(goal.value)
                                                     ? 'text-green-600 dark:text-green-400' 
                                                     : 'text-slate-900 dark:text-white'
                                             ]">
@@ -184,7 +187,7 @@
                                                 {{ goal.description }}
                                             </p>
                                         </div>
-                                        <span v-if="form.goals === goal.value" class="material-icons-outlined text-green-600 dark:text-green-400">
+                                        <span v-if="form.goals.includes(goal.value)" class="material-icons-outlined text-green-600 dark:text-green-400 flex-shrink-0">
                                             check_circle
                                         </span>
                                     </div>
@@ -251,12 +254,23 @@ const currentStep = ref(1);
 const totalSteps = 5;
 const loading = ref(false);
 
+function parseGoals(goals) {
+    if (!goals) return [];
+    if (Array.isArray(goals)) return goals;
+    try {
+        const parsed = JSON.parse(goals);
+        return Array.isArray(parsed) ? parsed : [goals];
+    } catch {
+        return typeof goals === 'string' ? [goals] : [];
+    }
+}
+
 const form = reactive({
     age: props.profile?.age || null,
     height: props.profile?.height || null,
     weight: props.profile?.weight || null,
     gender: props.profile?.gender || '',
-    goals: props.profile?.goals || '',
+    goals: parseGoals(props.profile?.goals),
 });
 
 const genderOptions = [
@@ -327,7 +341,7 @@ const canProceed = computed(() => {
         case 4:
             return form.gender !== '';
         case 5:
-            return form.goals !== '';
+            return form.goals.length > 0;
         default:
             return false;
     }
@@ -349,13 +363,26 @@ const previousStep = () => {
     }
 };
 
+const toggleGoal = (value) => {
+    const idx = form.goals.indexOf(value);
+    if (idx === -1) {
+        form.goals.push(value);
+    } else {
+        form.goals.splice(idx, 1);
+    }
+};
+
 const submitForm = () => {
     loading.value = true;
-    
-    router.post('/onboarding/complete', form, {
-        onSuccess: () => {
-            // Redirect будет обработан автоматически через Inertia
-        },
+    const payload = {
+        age: form.age,
+        height: form.height,
+        weight: form.weight,
+        gender: form.gender,
+        goals: form.goals.length ? JSON.stringify(form.goals) : '',
+    };
+    router.post('/onboarding/complete', payload, {
+        onSuccess: () => {},
         onError: (errors) => {
             console.error('Ошибка при сохранении профиля:', errors);
             alert('Произошла ошибка при сохранении данных. Пожалуйста, попробуйте еще раз.');
