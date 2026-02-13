@@ -195,6 +195,25 @@ npm run dev
 9. **Email уведомления**
 10. **Экспорт плана** в PDF
 
+## 📤 Пуш в GitHub (alisher030/nutrient)
+
+Репозиторий: **https://github.com/alisher030/nutrient**
+
+**Вариант 1 — с токеном (один раз):**
+1. GitHub → Settings → Developer settings → Personal access tokens → Generate new token (отметить `repo`).
+2. В корне проекта выполнить:
+   ```bash
+   GH_TOKEN=ваш_токен ./scripts/push-to-github.sh
+   ```
+
+**Вариант 2 — вручную:**
+```bash
+git remote set-url origin https://github.com/alisher030/nutrient.git
+git branch -M main
+git push -u origin main
+# При запросе: Username = alisher030, Password = ваш_токен (не пароль от аккаунта).
+```
+
 ## 📞 Контакты и поддержка
 
 - URL: https://nutrient.10k.kz
