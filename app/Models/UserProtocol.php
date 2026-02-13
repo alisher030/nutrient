@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class UserProtocol extends Model
 {
@@ -30,5 +31,10 @@ final class UserProtocol extends Model
             ->withPivot('order')
             ->withTimestamps()
             ->orderBy('user_protocol_products.order');
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProtocolReview::class);
     }
 }

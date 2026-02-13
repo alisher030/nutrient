@@ -208,11 +208,12 @@ const navigateUp = () => {
 };
 
 const formatPrice = (price) => {
-    return new Intl.NumberFormat('ru-RU', {
-        style: 'currency',
-        currency: 'KZT',
-        minimumFractionDigits: 0,
-    }).format(price);
+    const numPrice = parseFloat(price);
+    if (isNaN(numPrice)) return '—';
+    
+    // Remove decimals and format with thousand separators (spaces)
+    const formatted = Math.round(numPrice).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return `${formatted} ₸`;
 };
 
 const pluralize = (count, words) => {

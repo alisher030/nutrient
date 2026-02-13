@@ -66,3 +66,80 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+/* Vue Select Custom Styles */
+.vue-select-custom .vs__dropdown-toggle {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 0.5rem;
+    background: white;
+}
+
+.dark .vue-select-custom .vs__dropdown-toggle {
+    background: rgb(51 65 85);
+    border-color: rgb(71 85 105);
+}
+
+.vue-select-custom .vs__search,
+.vue-select-custom .vs__search:focus {
+    margin: 0;
+    padding: 0;
+    border: none;
+    color: rgb(15 23 42);
+}
+
+.dark .vue-select-custom .vs__search,
+.dark .vue-select-custom .vs__search:focus {
+    color: white;
+}
+
+.vue-select-custom .vs__selected {
+    color: rgb(15 23 42);
+    margin: 0;
+    padding: 0;
+}
+
+.dark .vue-select-custom .vs__selected {
+    color: white;
+}
+
+.vue-select-custom .vs__dropdown-menu {
+    background: white;
+    border: 1px solid rgb(203 213 225);
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+    max-height: 250px;
+}
+
+.dark .vue-select-custom .vs__dropdown-menu {
+    background: rgb(51 65 85);
+    border-color: rgb(71 85 105);
+}
+
+.vue-select-custom .vs__dropdown-option {
+    color: rgb(15 23 42);
+    padding: 0.5rem 0.75rem;
+}
+
+.dark .vue-select-custom .vs__dropdown-option {
+    color: white;
+}
+
+.vue-select-custom .vs__dropdown-option--highlight {
+    background: rgb(59 130 246);
+    color: white;
+}
+
+.vue-select-custom .vs__clear,
+.vue-select-custom .vs__open-indicator {
+    fill: rgb(100 116 139);
+}
+
+.dark .vue-select-custom .vs__clear,
+.dark .vue-select-custom .vs__open-indicator {
+    fill: rgb(148 163 184);
+}
+
+.vue-select-custom .vs__spinner {
+    border-left-color: rgb(59 130 246);
+}

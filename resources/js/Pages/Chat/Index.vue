@@ -110,7 +110,7 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">{{ formatPrice(message.product.price) }} ₸</span>
+                                    <span class="text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">{{ formatPrice(message.product.price) }}</span>
                                     <button class="text-blue-500 hover:text-blue-600 text-sm font-medium flex-shrink-0">
                                         →
                                     </button>
@@ -278,7 +278,12 @@ const formatTime = (dateString) => {
 };
 
 const formatPrice = (price) => {
-    return new Intl.NumberFormat('ru-RU').format(price);
+    const numPrice = parseFloat(price);
+    if (isNaN(numPrice)) return '—';
+    
+    // Remove decimals and format with thousand separators (spaces)
+    const formatted = Math.round(numPrice).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    return `${formatted} ₸`;
 };
 
 const playAudio = (messageId) => {

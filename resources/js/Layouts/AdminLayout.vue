@@ -40,12 +40,50 @@
                     icon="people"
                     label="Пользователи"
                 />
-                <NavLink
-                    :href="route('admin.banners.index')"
-                    :active="route().current('admin.banners.*')"
-                    icon="view_carousel"
-                    label="Баннеры"
-                />
+                
+                <!-- Каталог товаров -->
+                <div class="pt-2 pb-1">
+                    <div class="px-4 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
+                        Каталог
+                    </div>
+                    <NavLink
+                        :href="route('admin.products.index')"
+                        :active="route().current('admin.products.*')"
+                        icon="inventory_2"
+                        label="Товары"
+                    />
+                    <NavLink
+                        :href="route('admin.categories.index')"
+                        :active="route().current('admin.categories.*')"
+                        icon="category"
+                        label="Категории"
+                    />
+                    <NavLink
+                        :href="route('admin.nutrients.index')"
+                        :active="route().current('admin.nutrients.*')"
+                        icon="science"
+                        label="Нутриенты"
+                    />
+                </div>
+                
+                <!-- Протоколы и контент -->
+                <div class="pt-2 pb-1">
+                    <div class="px-4 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">
+                        Контент
+                    </div>
+                    <NavLink
+                        :href="route('admin.protocols.index')"
+                        :active="route().current('admin.protocols.*')"
+                        icon="science"
+                        label="Протоколы"
+                    />
+                    <NavLink
+                        :href="route('admin.banners.index')"
+                        :active="route().current('admin.banners.*')"
+                        icon="view_carousel"
+                        label="Баннеры"
+                    />
+                </div>
                 
                 <div class="pt-4 mt-4 border-t border-slate-200 dark:border-slate-700">
                     <a
@@ -126,6 +164,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import { Link, usePage } from '@inertiajs/vue3';
+import NavLink from '@/Components/NavLink.vue';
 
 const sidebarOpen = ref(false);
 
@@ -139,26 +178,6 @@ const roleLabel = computed(() => {
     };
     return labels[role] || 'Пользователь';
 });
-
-// NavLink Component
-const NavLink = {
-    props: ['href', 'active', 'icon', 'label'],
-    template: `
-        <Link
-            :href="href"
-            :class="[
-                'flex items-center gap-3 px-4 py-2 rounded-lg transition-colors text-sm font-medium',
-                active
-                    ? 'bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700'
-            ]"
-        >
-            <span class="material-icons-outlined text-lg">{{ icon }}</span>
-            <span>{{ label }}</span>
-        </Link>
-    `,
-    components: { Link }
-};
 </script>
 
 <style scoped>

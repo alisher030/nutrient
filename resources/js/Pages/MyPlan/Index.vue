@@ -12,9 +12,15 @@
                             {{ completionPercentage }}% ВЫПОЛНЕНО
                         </p>
                     </div>
-                    <Link href="/notifications" class="text-slate-600 dark:text-slate-400 hover:text-primary transition-colors relative">
-                        <span class="material-icons-outlined">notifications</span>
-                    </Link>
+                    <button
+                        v-if="favorites.length > 0"
+                        @click="confirmClearPlan"
+                        :disabled="clearLoading"
+                        class="flex items-center gap-2 px-4 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors disabled:opacity-50"
+                    >
+                        <span class="material-icons-outlined text-lg">delete_sweep</span>
+                        <span>Очистить план</span>
+                    </button>
                 </div>
             </div>
 
@@ -38,32 +44,20 @@
                 </div>
             </div>
 
-            <!-- Month Calendar (only when plan has items) -->
+            <!-- Calendar — плавный бесконечный скролл по месяцам -->
             <div v-if="favorites.length > 0" class="px-4 py-6 border-b border-slate-100 dark:border-slate-800">
-                <div class="flex items-center justify-between mb-4">
-                    <button 
-                        @click="previousMonth"
-                        class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                        <span class="material-icons-outlined text-slate-600 dark:text-slate-400">chevron_left</span>
-                    </button>
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white">
-                        {{ currentMonthName }} {{ currentYear }}
-                    </h2>
-                    <button 
-                        @click="nextMonth"
-                        class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                        <span class="material-icons-outlined text-slate-600 dark:text-slate-400">chevron_right</span>
-                    </button>
-                </div>
-                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2">
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Прокрутите влево/вправо — выбор дня</p>
+                <div
+                    ref="calendarScrollRef"
+                    class="calendar-scroll flex gap-2 overflow-x-auto overflow-y-hidden pb-2 -mx-4 px-4"
+                >
                     <div
-                        v-for="day in monthDays"
+                        v-for="day in scrollableDays"
                         :key="day.date"
-                        @click="selectedDate = day.date"
+                        :data-date="day.date"
+                        @click="selectDate(day.date)"
                         :class="[
-                            'flex-shrink-0 w-12 sm:w-14 text-center py-2 sm:py-3 rounded-2xl transition-all cursor-pointer min-h-[60px] sm:min-h-[70px] flex flex-col items-center justify-center',
+                            'calendar-day flex-shrink-0 w-12 sm:w-14 text-center py-2 sm:py-3 rounded-2xl transition-all cursor-pointer min-h-[60px] sm:min-h-[70px] flex flex-col items-center justify-center',
                             day.date === selectedDate
                                 ? 'bg-green-500 text-white'
                                 : day.completed
@@ -77,7 +71,8 @@
                     >
                         <div class="text-[10px] sm:text-xs font-medium mb-1">{{ day.dayName }}</div>
                         <div class="text-sm sm:text-lg font-bold mb-1">{{ day.dayNumber }}</div>
-                        <div class="h-4 sm:h-5 flex items-center justify-center">
+                        <div v-if="day.monthLabel" class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">{{ day.monthLabel }}</div>
+                        <div class="h-4 sm:h-5 flex items-center justify-center mt-0.5">
                             <span v-if="day.completed" class="material-icons-outlined text-xs sm:text-sm text-white">check</span>
                         </div>
                     </div>
@@ -450,7 +445,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, nextTick } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
@@ -461,11 +456,35 @@ const props = defineProps({
     completionPercentage: Number,
 });
 
-const selectedDate = ref(new Date().toISOString().split('T')[0]);
+// Локальная дата (YYYY-MM-DD) — до refs, чтобы инициализировать selectedDate
+const getLocalDateString = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+};
+
+const selectedDate = ref(getLocalDateString(new Date()));
 const showWaterModal = ref(false);
 const customWaterAmount = ref(250);
-const currentMonth = ref(new Date().getMonth());
-const currentYear = ref(new Date().getFullYear());
+const clearLoading = ref(false);
+const calendarScrollRef = ref(null);
+
+const scrollToToday = () => {
+    nextTick(() => {
+        const container = calendarScrollRef.value;
+        if (!container) return;
+        const todayStr = getLocalDateString(new Date());
+        const todayEl = container.querySelector(`[data-date="${todayStr}"]`);
+        if (todayEl) {
+            todayEl.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'auto' });
+        }
+    });
+};
+
+watch(() => props.favorites?.length, (len) => {
+    if (len > 0) scrollToToday();
+}, { immediate: true });
 
 // Month names in Russian
 const monthNames = [
@@ -475,86 +494,54 @@ const monthNames = [
 
 const dayNames = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
 
-const currentMonthName = computed(() => monthNames[currentMonth.value]);
-const currentYearDisplay = computed(() => currentYear.value);
+// Лента дней: несколько месяцев назад и вперёд для плавного скролла
+const MONTHS_BACK = 2;
+const MONTHS_FORWARD = 4;
 
-// Generate month days
-const monthDays = computed(() => {
+const scrollableDays = computed(() => {
     const days = [];
     const today = new Date();
-    const todayStr = today.toISOString().split('T')[0];
-    
-    // Get first day of current month
-    const firstDay = new Date(currentYear.value, currentMonth.value, 1);
-    // Get last day of current month
-    const lastDay = new Date(currentYear.value, currentMonth.value + 1, 0);
-    
-    // Get first day of week (Monday = 0)
-    const firstDayOfWeek = (firstDay.getDay() + 6) % 7; // Convert Sunday (0) to last (6)
-    
-    // Add days from previous month to fill the week
-    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
-        const date = new Date(firstDay);
-        date.setDate(firstDay.getDate() - i - 1);
-        days.push({
-            date: date.toISOString().split('T')[0],
-            dayName: dayNames[date.getDay() === 0 ? 6 : date.getDay() - 1],
-            dayNumber: date.getDate(),
-            isCurrentMonth: false,
-            isToday: false,
-            completed: false,
-        });
-    }
-    
-    // Add days of current month
-    for (let i = 1; i <= lastDay.getDate(); i++) {
-        const date = new Date(currentYear.value, currentMonth.value, i);
-        const dateStr = date.toISOString().split('T')[0];
+    const todayStr = getLocalDateString(today);
+    const todayMonth = today.getMonth();
+    const todayYear = today.getFullYear();
+
+    const start = new Date(todayYear, todayMonth - MONTHS_BACK, 1);
+    const end = new Date(todayYear, todayMonth + MONTHS_FORWARD + 1, 0);
+
+    const d = new Date(start);
+    while (d <= end) {
+        const dateStr = getLocalDateString(d);
+        const dayOfWeek = d.getDay();
+        const dayName = dayNames[dayOfWeek === 0 ? 6 : dayOfWeek - 1];
+        const isFirstOfMonth = d.getDate() === 1;
+        const monthLabel = isFirstOfMonth ? monthNames[d.getMonth()].slice(0, 3) : '';
+
         days.push({
             date: dateStr,
-            dayName: dayNames[date.getDay() === 0 ? 6 : date.getDay() - 1],
-            dayNumber: i,
-            isCurrentMonth: true,
+            dayName,
+            dayNumber: d.getDate(),
+            monthLabel,
+            isCurrentMonth: d.getMonth() === todayMonth && d.getFullYear() === todayYear,
             isToday: dateStr === todayStr,
             completed: dateStr === todayStr && props.completionPercentage === 100,
         });
+
+        d.setDate(d.getDate() + 1);
     }
-    
-    // Add days from next month to fill the week (show 5-6 weeks total)
-    const lastDayOfWeek = (lastDay.getDay() + 6) % 7;
-    const daysToAdd = 6 - lastDayOfWeek;
-    
-    for (let i = 1; i <= daysToAdd; i++) {
-        const date = new Date(currentYear.value, currentMonth.value + 1, i);
-        days.push({
-            date: date.toISOString().split('T')[0],
-            dayName: dayNames[date.getDay() === 0 ? 6 : date.getDay() - 1],
-            dayNumber: i,
-            isCurrentMonth: false,
-            isToday: false,
-            completed: false,
-        });
-    }
-    
+
     return days;
 });
 
-const previousMonth = () => {
-    if (currentMonth.value === 0) {
-        currentMonth.value = 11;
-        currentYear.value--;
-    } else {
-        currentMonth.value--;
-    }
-};
-
-const nextMonth = () => {
-    if (currentMonth.value === 11) {
-        currentMonth.value = 0;
-        currentYear.value++;
-    } else {
-        currentMonth.value++;
-    }
+const selectDate = (dateStr) => {
+    selectedDate.value = dateStr;
+    nextTick(() => {
+        const container = calendarScrollRef.value;
+        if (!container) return;
+        const el = container.querySelector(`[data-date="${dateStr}"]`);
+        if (el) {
+            el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        }
+    });
 };
 
 // Filter items by time of day
@@ -596,6 +583,19 @@ const toggleComplete = (favoriteId) => {
     });
 };
 
+const confirmClearPlan = () => {
+    if (!confirm('Удалить все добавки из плана? Это действие нельзя отменить.')) {
+        return;
+    }
+    clearLoading.value = true;
+    router.post('/favorites/clear', {}, {
+        preserveScroll: false,
+        onFinish: () => {
+            clearLoading.value = false;
+        },
+    });
+};
+
 const addWater = (amount) => {
     router.post(route('water.add'), { amount }, {
         preserveScroll: true,
@@ -618,6 +618,23 @@ const reorderProduct = (productId) => {
 </script>
 
 <style scoped>
+/* Плавный бесконечный скролл календаря */
+.calendar-scroll {
+    scroll-behavior: smooth;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+}
+.calendar-scroll::-webkit-scrollbar {
+    display: none;
+}
+.calendar-scroll {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.calendar-day {
+    scroll-snap-align: center;
+}
+
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }

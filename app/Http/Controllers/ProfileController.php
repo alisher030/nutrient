@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Post;
+use App\Models\User;
 use App\Models\UserProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -105,7 +107,12 @@ final class ProfileController extends Controller
         ];
 
         return Inertia::render('Profile/Show', [
-            'user' => $user,
+            'user' => array_merge($user->toArray(), [
+                'role_label' => $user->role->label(),
+                'is_pro_active' => $user->isPro(),
+                'pro_expires_at_formatted' => $user->pro_expires_at?->format('d.m.Y'),
+                'is_verified' => $user->is_verified,
+            ]),
             'profile' => $profile,
             'planStats' => [
                 'totalProducts' => $totalProducts,
@@ -175,5 +182,59 @@ final class ProfileController extends Controller
         ]);
 
         return back()->with('message', 'Аватар успешно обновлен');
+    }
+
+    public function showUser(int $userId): Response
+    {
+        $user = User::with('profile')->findOrFail($userId);
+        $currentUser = auth()->user();
+
+        // Get user protocols (only for nutritionists)
+        $userProtocols = [];
+        if ($user->isNutritionist() || $user->isAdmin()) {
+            $userProtocols = $user->userProtocols()
+                ->withCount('products')
+                ->latest()
+                ->limit(4)
+                ->get()
+                ->map(fn($protocol) => [
+                    'id' => $protocol->id,
+                    'title' => $protocol->title,
+                    'description' => $protocol->description,
+                    'gradient_from' => $protocol->gradient_from,
+                    'gradient_to' => $protocol->gradient_to,
+                    'icon' => $protocol->icon,
+                    'products_count' => $protocol->products_count,
+                    'created_at' => $protocol->created_at->format('d.m.Y'),
+                ]);
+        }
+
+        // Get user's posts (only published)
+        $userPosts = $user->posts()
+            ->where('is_published', true)
+            ->with(['comments.user'])
+            ->withCount(['likes', 'comments'])
+            ->latest()
+            ->paginate(10);
+
+        // Add is_liked status for authenticated users
+        if ($currentUser) {
+            foreach ($userPosts as $post) {
+                $post->is_liked = $post->isLikedBy($currentUser);
+            }
+        }
+
+        return Inertia::render('Profile/User', [
+            'user' => array_merge($user->toArray(), [
+                'role_label' => $user->role->label(),
+                'is_pro_active' => $user->isPro(),
+                'pro_expires_at_formatted' => $user->pro_expires_at?->format('d.m.Y'),
+                'is_verified' => $user->is_verified,
+            ]),
+            'profile' => $user->profile ?? new UserProfile(),
+            'userProtocols' => $userProtocols,
+            'userPosts' => $userPosts,
+            'isOwnProfile' => $currentUser && $currentUser->id === $user->id,
+        ]);
     }
 }

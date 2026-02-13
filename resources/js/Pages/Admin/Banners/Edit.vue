@@ -1,5 +1,5 @@
 <template>
-    <AppLayout>
+    <AdminLayout>
         <div class="max-w-2xl mx-auto">
             <div class="mb-6">
                 <a 
@@ -198,11 +198,11 @@
                 </div>
             </form>
         </div>
-    </AppLayout>
+    </AdminLayout>
 </template>
 
 <script setup>
-import AppLayout from '@/Layouts/AppLayout.vue';
+import AdminLayout from '@/Layouts/AdminLayout.vue';
 import { useForm } from '@inertiajs/vue3';
 
 const props = defineProps({

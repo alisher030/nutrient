@@ -22,6 +22,7 @@ final class User extends Authenticatable
         'password',
         'role',
         'avatar',
+        'is_verified',
         'is_pro',
         'pro_expires_at',
     ];
@@ -37,6 +38,7 @@ final class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'is_verified' => 'boolean',
             'is_pro' => 'boolean',
             'pro_expires_at' => 'datetime',
         ];

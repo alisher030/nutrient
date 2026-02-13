@@ -100,15 +100,12 @@
                     </Link>
                 </div>
 
-                <!-- Footer -->
-                <div 
-                    v-if="notifications.length > 0"
-                    class="p-3 border-t border-slate-200 dark:border-slate-700 text-center"
-                >
+                <!-- Footer - Always visible -->
+                <div class="p-3 border-t border-slate-200 dark:border-slate-700 text-center">
                     <Link
                         href="/notifications"
                         @click="closeDropdown"
-                        class="text-sm text-primary hover:text-green-600 font-medium"
+                        class="text-sm text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300 font-medium transition-colors"
                     >
                         Все уведомления →
                     </Link>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'joozlet-v1';
-const RUNTIME_CACHE = 'joozlet-runtime-v1';
+const CACHE_NAME = 'joozlet-v5';
+const RUNTIME_CACHE = 'joozlet-runtime-v5';
 
 // Статические ресурсы для кэширования
 const STATIC_ASSETS = [

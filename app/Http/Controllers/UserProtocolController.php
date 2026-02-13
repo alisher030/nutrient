@@ -36,6 +36,80 @@ final class UserProtocolController extends Controller
         ]);
     }
 
+    public function show(UserProtocol $userProtocol): Response
+    {
+        $protocol = $userProtocol->load(['user:id,name,avatar,email,is_verified', 'products.categories']);
+
+        // Get reviews with user information
+        $reviews = $protocol->reviews()
+            ->with('user')
+            ->latest()
+            ->get()
+            ->map(function ($review) {
+                return [
+                    'id' => $review->id,
+                    'rating' => $review->rating,
+                    'comment' => $review->comment,
+                    'created_at' => $review->created_at->format('d.m.Y'),
+                    'created_at_human' => $review->created_at->diffForHumans(),
+                    'user' => [
+                        'id' => $review->user->id,
+                        'name' => $review->user->name,
+                        'avatar' => $review->user->avatar,
+                        'is_verified' => $review->user->is_verified ?? false,
+                    ],
+                ];
+            });
+
+        // Check if current user has already reviewed
+        $userHasReviewed = auth()->check() 
+            ? $protocol->reviews()->where('user_id', auth()->id())->exists()
+            : false;
+
+        // Calculate average rating
+        $averageRating = $protocol->reviews()->avg('rating');
+        $reviewsCount = $protocol->reviews()->count();
+
+        return Inertia::render('UserProtocols/Show', [
+            'protocol' => [
+                'id' => $protocol->id,
+                'title' => $protocol->title,
+                'description' => $protocol->description,
+                'gradient_from' => $protocol->gradient_from,
+                'gradient_to' => $protocol->gradient_to,
+                'icon' => $protocol->icon,
+                'created_at' => $protocol->created_at->format('d.m.Y'),
+                'average_rating' => $averageRating ? round($averageRating, 1) : 0,
+                'reviews_count' => $reviewsCount,
+                'user' => [
+                    'id' => $protocol->user->id,
+                    'name' => $protocol->user->name,
+                    'avatar' => $protocol->user->avatar,
+                    'email' => $protocol->user->email,
+                    'is_verified' => $protocol->user->is_verified,
+                ],
+                'products' => $protocol->products->map(fn($product) => [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'slug' => $product->slug,
+                    'form' => $product->form,
+                    'price' => $product->price,
+                    'image_url' => $product->image_url,
+                    'rating' => $product->rating,
+                    'reviews_count' => $product->reviews_count,
+                    'order' => $product->pivot->order,
+                    'categories' => $product->categories->map(fn($cat) => [
+                        'id' => $cat->id,
+                        'name' => $cat->name,
+                        'slug' => $cat->slug,
+                    ]),
+                ]),
+            ],
+            'reviews' => $reviews,
+            'userHasReviewed' => $userHasReviewed,
+        ]);
+    }
+
     public function create(): Response
     {
         $products = Product::select('id', 'name', 'slug', 'category_id')

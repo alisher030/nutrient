@@ -28,7 +28,10 @@
                     class="bg-white dark:bg-slate-800 rounded-2xl p-6"
                 >
                     <!-- Post Header -->
-                    <div class="flex items-start gap-3 mb-4">
+                    <Link 
+                        :href="`/users/${post.user?.id}`"
+                        class="flex items-start gap-3 mb-4 hover:bg-slate-50 dark:hover:bg-slate-700/50 -mx-2 px-2 py-2 rounded-xl transition-colors"
+                    >
                         <div class="w-12 h-12 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
                             <img
                                 v-if="post.user?.avatar"
@@ -41,11 +44,17 @@
                         <div class="flex-1">
                             <div class="flex items-center gap-2">
                                 <h3 class="font-semibold text-black dark:text-white">{{ post.user?.name }}</h3>
-                                <span v-if="post.user?.role === 'nutritionist'" class="material-icons-outlined text-primary text-sm">verified</span>
+                                <span 
+                                    v-if="post.user?.is_verified" 
+                                    class="material-icons-outlined text-primary text-sm"
+                                    title="Верифицированный специалист"
+                                >
+                                    verified
+                                </span>
                             </div>
                             <p class="text-sm text-black dark:text-white">{{ formatDate(post.created_at) }}</p>
                         </div>
-                    </div>
+                    </Link>
 
                     <!-- Post Title -->
                     <h2 v-if="post.title" class="text-xl font-bold text-black dark:text-white mb-2">{{ post.title }}</h2>
@@ -63,27 +72,49 @@
 
                     <!-- Post Actions -->
                     <div class="flex items-center gap-6 text-slate-600 dark:text-slate-400 text-sm mb-4">
-                        <button class="flex items-center gap-2 hover:text-primary transition-colors">
-                            <span class="material-icons-outlined">favorite_border</span>
+                        <button 
+                            @click="toggleLike(post.id)"
+                            :disabled="!$page.props.auth?.user"
+                            :class="[
+                                'flex items-center gap-2 transition-colors',
+                                post.is_liked 
+                                    ? 'text-red-500 hover:text-red-600' 
+                                    : 'hover:text-primary',
+                                !$page.props.auth?.user && 'opacity-50 cursor-not-allowed'
+                            ]"
+                        >
+                            <span class="material-icons-outlined">{{ post.is_liked ? 'favorite' : 'favorite_border' }}</span>
                             <span>{{ post.likes_count }}</span>
                         </button>
-                        <button class="flex items-center gap-2 hover:text-primary transition-colors">
+                        <button 
+                            @click="toggleComments(post.id)"
+                            :class="[
+                                'flex items-center gap-2 transition-colors',
+                                showComments[post.id] ? 'text-primary' : 'hover:text-primary'
+                            ]"
+                        >
                             <span class="material-icons-outlined">comment</span>
                             <span>{{ post.comments_count }}</span>
                         </button>
-                        <button class="flex items-center gap-2 hover:text-primary transition-colors">
+                        <button 
+                            @click="sharePost(post)"
+                            class="flex items-center gap-2 hover:text-primary transition-colors"
+                        >
                             <span class="material-icons-outlined">share</span>
                         </button>
                     </div>
 
                     <!-- Comments -->
-                    <div v-if="post.comments?.length > 0" class="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
+                    <div v-if="showComments[post.id] && post.comments?.length > 0" class="border-t border-slate-200 dark:border-slate-700 pt-4 space-y-3">
                         <div
                             v-for="comment in post.comments"
                             :key="comment.id"
                             class="flex gap-3"
                         >
-                            <div class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
+                            <Link 
+                                :href="`/users/${comment.user?.id}`"
+                                class="w-8 h-8 bg-slate-200 dark:bg-slate-700 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden hover:ring-2 hover:ring-primary transition-all"
+                            >
                                 <img
                                     v-if="comment.user?.avatar"
                                     :src="comment.user.avatar"
@@ -91,10 +122,15 @@
                                     class="w-full h-full object-cover"
                                 />
                                 <span v-else class="material-icons-outlined text-slate-400 text-sm">person</span>
-                            </div>
+                            </Link>
                             <div class="flex-1">
                                 <div class="bg-slate-100 dark:bg-slate-700 rounded-2xl px-4 py-2">
-                                    <p class="font-semibold text-sm text-black dark:text-white">{{ comment.user?.name }}</p>
+                                    <Link 
+                                        :href="`/users/${comment.user?.id}`"
+                                        class="font-semibold text-sm text-black dark:text-white hover:text-primary transition-colors"
+                                    >
+                                        {{ comment.user?.name }}
+                                    </Link>
                                     <p class="text-black dark:text-white text-sm">{{ comment.content }}</p>
                                 </div>
                                 <p class="text-xs text-black dark:text-white mt-1 ml-4">{{ formatDate(comment.created_at) }}</p>
@@ -103,30 +139,32 @@
                     </div>
 
                     <!-- Add Comment -->
-                    <form v-if="$page.props.auth?.user" @submit.prevent="addComment(post.id)" class="mt-4 flex gap-2">
-                        <input
-                            v-model="commentForms[post.id]"
-                            type="text"
-                            placeholder="Написать комментарий..."
-                            class="flex-1 px-4 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-black dark:text-white rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
-                        />
-                        <button
-                            type="submit"
-                            :disabled="!commentForms[post.id]?.trim()"
-                            class="px-6 py-2 bg-primary hover:bg-green-600 text-white rounded-xl font-medium transition-colors disabled:opacity-50"
+                    <div v-if="showComments[post.id]" class="mt-4">
+                        <form v-if="$page.props.auth?.user" @submit.prevent="addComment(post.id)" class="flex gap-2">
+                            <input
+                                v-model="commentForms[post.id]"
+                                type="text"
+                                placeholder="Написать комментарий..."
+                                class="flex-1 px-4 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-black dark:text-white rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent"
+                            />
+                            <button
+                                type="submit"
+                                :disabled="!commentForms[post.id]?.trim()"
+                                class="px-6 py-2 bg-primary hover:bg-green-600 text-white rounded-xl font-medium transition-colors disabled:opacity-50"
+                            >
+                                Отправить
+                            </button>
+                        </form>
+                        
+                        <!-- Login to Comment -->
+                        <Link 
+                            v-else
+                            href="/login"
+                            class="block text-center px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-black dark:text-white rounded-xl font-medium transition-colors"
                         >
-                            Отправить
-                        </button>
-                    </form>
-                    
-                    <!-- Login to Comment -->
-                    <Link 
-                        v-else
-                        href="/login"
-                        class="mt-4 block text-center px-4 py-3 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-black dark:text-white rounded-xl font-medium transition-colors"
-                    >
-                        Войдите, чтобы оставить комментарий
-                    </Link>
+                            Войдите, чтобы оставить комментарий
+                        </Link>
+                    </div>
                 </div>
             </div>
 
@@ -200,6 +238,11 @@ const newPost = reactive({
 });
 
 const commentForms = ref({});
+const showComments = ref({});
+
+const toggleComments = (postId) => {
+    showComments.value[postId] = !showComments.value[postId];
+};
 
 const createPost = () => {
     router.post('/feed/posts', newPost, {
@@ -232,5 +275,41 @@ const formatDate = (date) => {
     if (diff < 604800) return `${Math.floor(diff / 86400)} д назад`;
 
     return d.toLocaleDateString('ru-RU');
+};
+
+const toggleLike = (postId) => {
+    router.post(`/feed/posts/${postId}/like`, {}, {
+        preserveScroll: true,
+    });
+};
+
+const sharePost = async (post) => {
+    const shareUrl = `${window.location.origin}/feed?post=${post.id}`;
+    const shareData = {
+        title: post.title || 'Пост в Joozlet',
+        text: post.content.substring(0, 100) + '...',
+        url: shareUrl,
+    };
+
+    // Проверяем поддержку Web Share API
+    if (navigator.share) {
+        try {
+            await navigator.share(shareData);
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                console.error('Ошибка при попытке поделиться:', err);
+            }
+        }
+    } else {
+        // Fallback: копируем ссылку в буфер обмена
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            alert('Ссылка скопирована в буфер обмена!');
+        } catch (err) {
+            console.error('Ошибка при копировании ссылки:', err);
+            // Последний fallback: показываем ссылку
+            prompt('Скопируйте ссылку:', shareUrl);
+        }
+    }
 };
 </script>

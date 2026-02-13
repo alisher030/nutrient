@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Banner;
+use App\Models\Favorite;
 use App\Models\Post;
 use App\Models\Product;
 use App\Models\User;
+use App\Models\UserProtocol;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -50,6 +52,8 @@ final class DashboardController extends Controller
                 'date' => $date->format('d.m'),
                 'users' => User::whereDate('created_at', $date)->count(),
                 'posts' => Post::whereDate('created_at', $date)->count(),
+                'favorites' => Favorite::whereDate('created_at', $date)->count(),
+                'protocols' => UserProtocol::whereDate('created_at', $date)->count(),
             ];
         }
 

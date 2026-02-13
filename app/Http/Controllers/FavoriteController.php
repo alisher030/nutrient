@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Concerns\SanitizesUtf8;
 use App\Models\Favorite;
 use App\Models\Product;
 use App\Models\WaterIntake;
@@ -14,6 +15,8 @@ use Inertia\Response;
 
 final class FavoriteController extends Controller
 {
+    use SanitizesUtf8;
+
     public function index(Request $request): Response
     {
         $favorites = [];
@@ -26,7 +29,15 @@ final class FavoriteController extends Controller
                 ->favorites()
                 ->with('product.categories')
                 ->orderBy('time_of_day')
-                ->get();
+                ->get()
+                ->map(function ($favorite) {
+                    // Clean only the product data
+                    if ($favorite->product) {
+                        $productData = $favorite->product->toArray();
+                        $favorite->product = $this->sanitizeUtf8($productData);
+                    }
+                    return $favorite;
+                });
 
             // Получить водный баланс за сегодня
             $waterIntake = WaterIntake::where('user_id', $request->user()->id)
@@ -36,24 +47,25 @@ final class FavoriteController extends Controller
             // Для гостей - из session (базовая информация)
             $favoriteIds = $request->session()->get('guest_favorites', []);
             $guestCompleted = $request->session()->get('guest_favorites_completed', []);
+            $guestRemaining = $request->session()->get('guest_favorites_remaining', []);
             $today = today()->toDateString();
             $completedToday = $guestCompleted[$today] ?? [];
-            
+
             if (!empty($favoriteIds)) {
                 $products = Product::with('categories')
                     ->whereIn('id', $favoriteIds)
                     ->get();
-                
+
                 // Создать фейковые Favorite объекты для гостей
-                $favorites = $products->map(function ($product) use ($completedToday) {
+                $favorites = $products->map(function ($product) use ($completedToday, $guestRemaining) {
                     $favorite = new Favorite();
-                    $favorite->id = $product->id; // Используем product_id как id для гостей
-                    $favorite->product = $product;
-                    $favorite->time_of_day = 'morning'; // по умолчанию утро
+                    $favorite->id = $product->id; // для гостей id = product_id (для toggleComplete)
+                    $favorite->product = $this->sanitizeUtf8($product->toArray());
+                    $favorite->time_of_day = 'morning';
                     $favorite->dosage = '1 капсула';
                     $favorite->intake_condition = 'во время еды';
                     $favorite->total_quantity = 60;
-                    $favorite->remaining_quantity = 60;
+                    $favorite->remaining_quantity = (int) ($guestRemaining[(string) $product->id] ?? 60);
                     $favorite->completed_today = in_array($product->id, $completedToday);
                     return $favorite;
                 });
@@ -122,6 +134,68 @@ final class FavoriteController extends Controller
         return back()->with('message', $message);
     }
 
+    public function addBulk(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'product_ids' => 'required|array',
+            'product_ids.*' => 'required|integer|exists:products,id',
+        ]);
+
+        $addedCount = 0;
+
+        if ($request->user()) {
+            // Для авторизованных - в БД
+            foreach ($validated['product_ids'] as $productId) {
+                $exists = Favorite::where('user_id', $request->user()->id)
+                    ->where('product_id', $productId)
+                    ->exists();
+
+                if (!$exists) {
+                    Favorite::create([
+                        'user_id' => $request->user()->id,
+                        'product_id' => $productId,
+                        'time_of_day' => 'morning',
+                        'dosage' => '1 капсула',
+                        'intake_condition' => 'во время еды',
+                        'total_quantity' => 60,
+                        'remaining_quantity' => 60,
+                    ]);
+                    $addedCount++;
+                }
+            }
+        } else {
+            // Для гостей - в session
+            $guestFavorites = $request->session()->get('guest_favorites', []);
+            
+            foreach ($validated['product_ids'] as $productId) {
+                if (!in_array($productId, $guestFavorites)) {
+                    $guestFavorites[] = $productId;
+                    $addedCount++;
+                }
+            }
+            
+            $request->session()->put('guest_favorites', $guestFavorites);
+        }
+
+        $message = $addedCount > 0 
+            ? "Добавлено {$addedCount} товаров в план" 
+            : 'Все товары уже в плане';
+
+        return back()->with('message', $message);
+    }
+
+    public function clearAll(Request $request): RedirectResponse
+    {
+        if ($request->user()) {
+            Favorite::where('user_id', $request->user()->id)->delete();
+        } else {
+            $request->session()->forget('guest_favorites');
+            $request->session()->forget('guest_favorites_completed');
+        }
+
+        return back()->with('message', 'План очищен');
+    }
+
     public function toggleComplete(Request $request, int $favoriteId): RedirectResponse
     {
         if ($request->user()) {
@@ -129,29 +203,53 @@ final class FavoriteController extends Controller
                 ->where('user_id', $request->user()->id)
                 ->firstOrFail();
 
-            $favorite->update([
-                'completed_today' => !$favorite->completed_today,
-            ]);
+            $wasCompleted = $favorite->completed_today;
+            $favorite->completed_today = !$wasCompleted;
+
+            // При постановке галочки — минус 1 капсула из остатка; при снятии — плюс 1
+            if ($favorite->completed_today) {
+                if ($favorite->remaining_quantity > 0) {
+                    $favorite->decrement('remaining_quantity');
+                }
+            } else {
+                if ($favorite->remaining_quantity < $favorite->total_quantity) {
+                    $favorite->increment('remaining_quantity');
+                }
+            }
+            $favorite->save();
         } else {
-            // Для гостей - в session
+            // Для гостей — в session (favoriteId у гостей = product_id)
+            $productId = $favoriteId;
             $guestCompleted = $request->session()->get('guest_favorites_completed', []);
+            $guestRemaining = $request->session()->get('guest_favorites_remaining', []);
             $today = today()->toDateString();
-            
-            // Инициализируем массив для сегодняшнего дня если его нет
+
             if (!isset($guestCompleted[$today])) {
                 $guestCompleted[$today] = [];
             }
-            
-            // Toggle completed status
-            $key = array_search($favoriteId, $guestCompleted[$today]);
+
+            $key = array_search($productId, $guestCompleted[$today]);
             if ($key !== false) {
                 unset($guestCompleted[$today][$key]);
                 $guestCompleted[$today] = array_values($guestCompleted[$today]);
+                // Сняли галочку — вернуть 1 капсулу
+                $total = 60;
+                $current = $guestRemaining[(string) $productId] ?? $total;
+                if ($current < $total) {
+                    $guestRemaining[(string) $productId] = $current + 1;
+                }
             } else {
-                $guestCompleted[$today][] = $favoriteId;
+                $guestCompleted[$today][] = $productId;
+                // Поставили галочку — убрать 1 капсулу
+                $total = 60;
+                $current = $guestRemaining[(string) $productId] ?? $total;
+                if ($current > 0) {
+                    $guestRemaining[(string) $productId] = $current - 1;
+                }
             }
-            
+
             $request->session()->put('guest_favorites_completed', $guestCompleted);
+            $request->session()->put('guest_favorites_remaining', $guestRemaining);
         }
 
         return back();

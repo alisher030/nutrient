@@ -59,25 +59,45 @@
                         :key="index"
                         class="flex-1 flex flex-col items-center gap-2"
                     >
-                        <div class="flex-1 w-full flex items-end gap-1">
+                        <div class="flex-1 w-full flex items-end gap-0.5">
                             <!-- Users Bar -->
                             <div
-                                class="flex-1 bg-blue-500 rounded-t-lg transition-all hover:bg-blue-600 cursor-pointer relative group"
-                                :style="{ height: `${Math.max((day.users / maxUsers) * 100, 5)}%` }"
+                                class="flex-1 bg-blue-500 rounded-t transition-all hover:bg-blue-600 cursor-pointer relative group"
+                                :style="{ height: `${Math.max((day.users / maxActivity) * 100, 3)}%` }"
                                 :title="`${day.users} пользователей`"
                             >
-                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                                     {{ day.users }}
                                 </span>
                             </div>
                             <!-- Posts Bar -->
                             <div
-                                class="flex-1 bg-purple-500 rounded-t-lg transition-all hover:bg-purple-600 cursor-pointer relative group"
-                                :style="{ height: `${Math.max((day.posts / maxPosts) * 100, 5)}%` }"
+                                class="flex-1 bg-purple-500 rounded-t transition-all hover:bg-purple-600 cursor-pointer relative group"
+                                :style="{ height: `${Math.max((day.posts / maxActivity) * 100, 3)}%` }"
                                 :title="`${day.posts} постов`"
                             >
-                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
                                     {{ day.posts }}
+                                </span>
+                            </div>
+                            <!-- Favorites Bar -->
+                            <div
+                                class="flex-1 bg-amber-500 rounded-t transition-all hover:bg-amber-600 cursor-pointer relative group"
+                                :style="{ height: `${Math.max((day.favorites / maxActivity) * 100, 3)}%` }"
+                                :title="`${day.favorites} избранных`"
+                            >
+                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                    {{ day.favorites }}
+                                </span>
+                            </div>
+                            <!-- Protocols Bar -->
+                            <div
+                                class="flex-1 bg-green-500 rounded-t transition-all hover:bg-green-600 cursor-pointer relative group"
+                                :style="{ height: `${Math.max((day.protocols / maxActivity) * 100, 3)}%` }"
+                                :title="`${day.protocols} протоколов`"
+                            >
+                                <span class="absolute -top-6 left-1/2 -translate-x-1/2 text-xs font-medium text-slate-600 dark:text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
+                                    {{ day.protocols }}
                                 </span>
                             </div>
                         </div>
@@ -86,7 +106,7 @@
                         </span>
                     </div>
                 </div>
-                <div class="flex items-center justify-center gap-6 mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
+                <div class="flex items-center justify-center flex-wrap gap-4 mt-6 pt-6 border-t border-slate-200 dark:border-slate-700">
                     <div class="flex items-center gap-2">
                         <div class="w-3 h-3 bg-blue-500 rounded"></div>
                         <span class="text-sm text-slate-600 dark:text-slate-400">Пользователи</span>
@@ -94,6 +114,14 @@
                     <div class="flex items-center gap-2">
                         <div class="w-3 h-3 bg-purple-500 rounded"></div>
                         <span class="text-sm text-slate-600 dark:text-slate-400">Посты</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-amber-500 rounded"></div>
+                        <span class="text-sm text-slate-600 dark:text-slate-400">Избранное</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <div class="w-3 h-3 bg-green-500 rounded"></div>
+                        <span class="text-sm text-slate-600 dark:text-slate-400">Протоколы</span>
                     </div>
                 </div>
             </div>
@@ -186,8 +214,15 @@ const props = defineProps({
     activityData: Array,
 });
 
-const maxUsers = computed(() => Math.max(...props.activityData.map(d => d.users), 1));
-const maxPosts = computed(() => Math.max(...props.activityData.map(d => d.posts), 1));
+const maxActivity = computed(() => {
+    const allValues = props.activityData.flatMap(d => [
+        d.users || 0, 
+        d.posts || 0, 
+        d.favorites || 0, 
+        d.protocols || 0
+    ]);
+    return Math.max(...allValues, 1);
+});
 
 const getRoleBadgeClass = (role) => {
     const classes = {

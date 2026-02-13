@@ -31,6 +31,16 @@
                                 />
                                 <span v-else class="material-icons-outlined text-white text-5xl">person</span>
                             </div>
+                            
+                            <!-- Verified Badge -->
+                            <div 
+                                v-if="user.is_verified"
+                                class="absolute top-0 right-0 w-7 h-7 bg-blue-500 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-800 shadow-lg"
+                                title="Верифицированный пользователь"
+                            >
+                                <span class="material-icons text-white text-sm">verified</span>
+                            </div>
+                            
                             <!-- Edit Avatar Button -->
                             <button
                                 @click="triggerAvatarUpload"
@@ -52,9 +62,33 @@
                         <h2 class="text-2xl font-bold text-slate-900 dark:text-white mb-1">
                             {{ user.name }}
                         </h2>
-                        <p class="text-sm text-purple-600 dark:text-purple-400 font-medium mb-4">
-                            Premium Participant
+                        <p class="text-sm text-purple-600 dark:text-purple-400 font-medium mb-2">
+                            {{ user.role_label || 'Клиент' }}
                         </p>
+                        
+                        <!-- Subscription Status -->
+                        <div class="mb-4">
+                            <div 
+                                v-if="user.is_pro_active"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-amber-400 to-orange-500 text-white rounded-full text-xs font-semibold"
+                            >
+                                <span class="material-icons-outlined text-sm">workspace_premium</span>
+                                <span>Pro подписка активна</span>
+                            </div>
+                            <div 
+                                v-else
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400 rounded-full text-xs font-medium"
+                            >
+                                <span class="material-icons-outlined text-sm">block</span>
+                                <span>Нет подписки</span>
+                            </div>
+                            <p 
+                                v-if="user.is_pro_active && user.pro_expires_at_formatted" 
+                                class="text-xs text-slate-500 dark:text-slate-400 mt-2"
+                            >
+                                Действует до {{ user.pro_expires_at_formatted }}
+                            </p>
+                        </div>
 
                         <!-- Stats Grid -->
                         <div class="grid grid-cols-3 gap-4 w-full mb-6">
@@ -632,30 +666,24 @@
                                 <span class="flex-1 font-medium text-slate-900 dark:text-white">Подписка Pro</span>
                                 <span class="material-icons-outlined text-slate-400">chevron_right</span>
                             </Link>
-                            <button
+                            <Link
+                                href="/privacy"
                                 @click="showSettings = false"
-                                class="w-full flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-colors"
-                            >
-                                <span class="material-icons-outlined text-slate-600 dark:text-slate-400">notifications</span>
-                                <span class="flex-1 text-left font-medium text-slate-900 dark:text-white">Уведомления</span>
-                                <span class="material-icons-outlined text-slate-400">chevron_right</span>
-                            </button>
-                            <button
-                                @click="showSettings = false"
-                                class="w-full flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                                class="flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-colors"
                             >
                                 <span class="material-icons-outlined text-slate-600 dark:text-slate-400">privacy_tip</span>
-                                <span class="flex-1 text-left font-medium text-slate-900 dark:text-white">Конфиденциальность</span>
+                                <span class="flex-1 font-medium text-slate-900 dark:text-white">Конфиденциальность</span>
                                 <span class="material-icons-outlined text-slate-400">chevron_right</span>
-                            </button>
-                            <button
+                            </Link>
+                            <Link
+                                href="/help"
                                 @click="showSettings = false"
-                                class="w-full flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-colors"
+                                class="flex items-center gap-3 p-4 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl transition-colors"
                             >
                                 <span class="material-icons-outlined text-slate-600 dark:text-slate-400">help</span>
-                                <span class="flex-1 text-left font-medium text-slate-900 dark:text-white">Помощь</span>
+                                <span class="flex-1 font-medium text-slate-900 dark:text-white">Помощь</span>
                                 <span class="material-icons-outlined text-slate-400">chevron_right</span>
-                            </button>
+                            </Link>
                         </div>
                         <div class="p-4">
                             <button
