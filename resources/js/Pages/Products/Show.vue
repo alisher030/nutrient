@@ -2,10 +2,11 @@
     <AppLayout>
         <!-- Back Button -->
         <button 
-            @click="$router.back()" 
+            type="button"
+            @click="goBack" 
             class="flex items-center gap-2 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition mb-4"
         >
-            <span class="material-icons-outlined">arrow_back</span>
+            <span class="material-icons-outlined text-xl">arrow_back</span>
             <span class="text-sm font-medium">Назад</span>
         </button>
 
@@ -591,5 +592,30 @@ const submitReview = () => {
 
 const goToLogin = () => {
     router.visit('/login');
+};
+
+const goBack = () => {
+    try {
+        // Предпочтительно: переход по referrer того же сайта через Inertia
+        if (typeof document !== 'undefined' && document.referrer) {
+            const refUrl = new URL(document.referrer);
+            if (refUrl.origin === window.location.origin) {
+                const path = refUrl.pathname + refUrl.search;
+                if (path && path !== window.location.pathname) {
+                    router.visit(path);
+                    return;
+                }
+            }
+        }
+        // Иначе — браузерная история (не используем $router — в Inertia его нет)
+        const history = typeof window !== 'undefined' ? window.history : null;
+        if (history && history.length > 1) {
+            history.back();
+        } else {
+            router.visit('/catalog');
+        }
+    } catch (_) {
+        router.visit('/catalog');
+    }
 };
 </script>

@@ -42,6 +42,29 @@ final class Product extends Model
         'capsules_count' => 'integer',
     ];
 
+    /**
+     * Image URL with cache-busting for local storage so updated product photos load immediately.
+     */
+    public function getImageUrlAttribute(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+        if (str_starts_with($value, '/storage/')) {
+            return $value . '?v=2';
+        }
+        return $value;
+    }
+
+    /** Strip cache-busting query string when saving. */
+    public function setImageUrlAttribute(?string $value): void
+    {
+        if ($value !== null && str_contains($value, '?')) {
+            $value = explode('?', $value, 2)[0];
+        }
+        $this->attributes['image_url'] = $value;
+    }
+
     public function categories(): BelongsToMany
     {
         return $this->belongsToMany(Category::class);
